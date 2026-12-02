@@ -64,12 +64,15 @@ Proxyen rydder opp i `Authorization`-headeren og setter disse mot GeoServer:
 
 ## Miljøvariabler
 
-Alle variabler er påkrevd — proxyen starter ikke uten dem.
+Alle variabler uten markering er påkrevd — proxyen starter ikke uten dem.
 
 | Variabel | Beskrivelse |
 |---|---|
 | `KEYCLOAK_ISSUER_URL` | Issuer-URL for Keycloak-realmet, f.eks. `https://kc.example.com/realms/matrikkel` |
 | `KEYCLOAK_CLIENT_ID` | Klient-ID brukt i OIDC discovery og ROPC-forespørsler |
+| `MASKINPORTEN_ISSUER_URL` | (Valgfri) Ekstra godkjent utsteder. Kun Bearer-tokens; Basic auth går alltid mot Keycloak |
+| `MASKINPORTEN_ACCEPTED_AUDIENCES` | (*) Gyldige `aud`-verdier for den ekstra utstederen. Påkrevd hvis `MASKINPORTEN_ISSUER_URL` er satt |
+| `MASKINPORTEN_SCOPE` | (Valgfri) Scope som må finnes i tokenets `scope`-claim for den ekstra utstederen |
 | `ACCEPTED_AUDIENCES` | Komma-separert liste over gyldige `aud`-verdier i JWT, f.eks. `matrikkel-geoserver` |
 | `GEOSERVER_URL` | Base-URL til GeoServer, f.eks. `http://localhost:8080` |
 | `PORT` | Port proxyen lytter på |

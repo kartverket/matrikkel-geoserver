@@ -1,8 +1,9 @@
 import type { ErrorHandler } from "hono";
 import { createMiddleware } from "hono/factory";
+import { decodeJwt } from "jose";
 import type * as oidc from "openid-client";
 import { verifyBasicAuth, verifyBearerToken } from "./auth.ts";
-import type { JwksParam } from "./jwt.ts";
+import type { IdentityProvider } from "./jwt.ts";
 import { logger } from "./logger.ts";
 import type { TokenCache } from "./tokenCache.ts";
 import type { AppEnv, AuthContext, TokenClaims } from "./types.ts";
@@ -13,12 +14,8 @@ import {
   UpstreamAuthError,
 } from "./types.ts";
 
-export interface BearerDeps {
-  jwks: JwksParam;
-  acceptedAudiences: string[];
-}
-
-export interface BasicDeps extends BearerDeps {
+export interface BasicDeps {
+  keycloak: IdentityProvider;
   oidcConfig: oidc.Configuration;
   tokenCache: TokenCache;
 }
@@ -51,7 +48,7 @@ function strategy(
     if (c.get("auth") || !matches(header)) return next();
 
     const claims = await verify(header);
-    const user = claims.preferred_username ?? claims.sub;
+    const user = claims.preferred_username ?? claims.consumer?.ID ?? claims.client_id ?? claims.sub;
     if (!user) throw new TokenVerificationError("token has no usable subject");
 
     c.set("auth", { claims, method, user });
@@ -59,26 +56,43 @@ function strategy(
   });
 }
 
-export const bearerAuth = (deps: BearerDeps) =>
+// `iss` is read unverified and only picks which strategy handles the token; the
+// signature is still verified against that strategy's own keys.
+function isBearerFrom(issuer: string) {
+  return (header: string) => {
+    if (!header.toLowerCase().startsWith("bearer ")) return false;
+    try {
+      return decodeJwt(header.slice(7).trim()).iss === issuer;
+    } catch {
+      return false;
+    }
+  };
+}
+
+const bearer = (method: AuthContext["method"], provider?: IdentityProvider) =>
   strategy(
-    "bearer",
-    (header) => header.toLowerCase().startsWith("bearer "),
-    (header) => verifyBearerToken(header, deps.jwks, deps.acceptedAudiences),
+    method,
+    (header) => !!provider && isBearerFrom(provider.issuer)(header),
+    (header) => verifyBearerToken(header, [provider!]),
   );
+
+export const keycloakBearerAuth = (provider: IdentityProvider) => bearer("keycloak", provider);
+
+export const maskinportenBearerAuth = (provider?: IdentityProvider) =>
+  bearer("maskinporten", provider);
 
 export const basicAuth = (deps: BasicDeps) =>
   strategy(
     "basic",
     (header) => header.toLowerCase().startsWith("basic "),
-    (header) =>
-      verifyBasicAuth(header, deps.oidcConfig, deps.tokenCache, deps.jwks, deps.acceptedAudiences),
+    (header) => verifyBasicAuth(header, deps.oidcConfig, deps.tokenCache, [deps.keycloak]),
   );
 
 /** Rejects the request unless one of the preceding strategies authenticated it. */
 export const requireAuth = createMiddleware<AppEnv>(async (c, next) => {
   if (!c.get("auth")) {
-    c.get("log").info({ status: 401 }, "missing or unsupported Authorization header");
-    return unauthorized("missing Authorization header");
+    c.get("log").info({ status: 401 }, "missing, unsupported or untrusted credentials");
+    return unauthorized("missing or unsupported credentials");
   }
   await next();
 });
