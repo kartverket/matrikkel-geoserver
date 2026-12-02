@@ -1,10 +1,12 @@
 import type { logger } from "./logger.ts";
 
 export interface TokenClaims {
-  sub: string;
+  sub?: string;
   aud?: string | string[];
   preferred_username?: string;
   email?: string;
+  client_id?: string;
+  consumer?: { authority?: string; ID?: string };
   realm_access?: {
     roles?: string[];
   };
@@ -13,7 +15,7 @@ export interface TokenClaims {
 
 export interface AuthContext {
   claims: TokenClaims;
-  method: "bearer" | "basic";
+  method: "keycloak" | "maskinporten" | "basic";
   user: string;
 }
 
