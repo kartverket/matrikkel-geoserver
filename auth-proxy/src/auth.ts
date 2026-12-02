@@ -9,9 +9,10 @@ import { InvalidCredentialsError, UpstreamAuthError } from "./types.ts";
 export async function verifyBearerToken(
   authorizationHeader: string,
   jwks: JwksParam,
+  audiences: string[],
 ): Promise<TokenClaims> {
   const token = authorizationHeader.slice(7).trim();
-  return verifyJwt(token, jwks);
+  return verifyJwt(token, jwks, audiences);
 }
 
 export async function verifyBasicAuth(
@@ -19,6 +20,7 @@ export async function verifyBasicAuth(
   oidcConfig: oidc.Configuration,
   tokenCache: TokenCache,
   jwks: JwksParam,
+  acceptedAudiences: string[],
 ): Promise<TokenClaims> {
   const base64Credentials = authorizationHeader.slice(6);
   const decoded = Buffer.from(base64Credentials, "base64").toString("utf-8");
@@ -33,7 +35,7 @@ export async function verifyBasicAuth(
     exchangeToken(oidcConfig, username, password),
   );
 
-  return verifyJwt(accessToken, jwks);
+  return verifyJwt(accessToken, jwks, acceptedAudiences);
 }
 
 async function exchangeToken(

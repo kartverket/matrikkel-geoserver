@@ -1,3 +1,5 @@
+import type { logger } from "./logger.ts";
+
 export interface TokenClaims {
   sub: string;
   aud?: string | string[];
@@ -8,6 +10,20 @@ export interface TokenClaims {
   };
   [key: string]: unknown;
 }
+
+export interface AuthContext {
+  claims: TokenClaims;
+  method: "bearer" | "basic";
+  user: string;
+}
+
+export type AppEnv = {
+  Variables: {
+    auth: AuthContext;
+    log: typeof logger;
+    requestId: string;
+  };
+};
 
 export class InvalidCredentialsError extends Error {
   constructor(message: string, options?: ErrorOptions) {
