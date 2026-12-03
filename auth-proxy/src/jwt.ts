@@ -1,4 +1,4 @@
-import { decodeJwt, errors, type JWTPayload, type JWTVerifyGetKey, jwtVerify } from "jose";
+import { errors, type JWTPayload, type JWTVerifyGetKey, jwtVerify } from "jose";
 import type { TokenClaims } from "./types.ts";
 import { TokenAudienceError, TokenVerificationError } from "./types.ts";
 
@@ -11,21 +11,16 @@ export interface IdentityProvider {
 
 export async function verifyJwt(
   token: string,
-  identityProviders: IdentityProvider[],
+  identityProvider: IdentityProvider,
 ): Promise<TokenClaims> {
   try {
-    // `iss` leses uverifisert, og brukes kun til å velge hvilken utsteders nøkler,
-    // issuer og audiences tokenet skal verifiseres mot.
-    const trusted = identityProviders.find((i) => i.issuer === decodeJwt(token).iss);
-    if (!trusted) throw new TokenVerificationError("untrusted issuer");
-
-    const { payload } = await jwtVerify(token, trusted.jwks, {
+    const { payload } = await jwtVerify(token, identityProvider.jwks, {
       algorithms: ["RS256"],
-      issuer: trusted.issuer,
-      audience: trusted.audiences,
+      issuer: identityProvider.issuer,
+      audience: identityProvider.audiences,
     });
-    if (trusted.scope) {
-      validateScope(trusted.scope, payload);
+    if (identityProvider.scope) {
+      validateScope(identityProvider.scope, payload);
     }
 
     return payload as unknown as TokenClaims;

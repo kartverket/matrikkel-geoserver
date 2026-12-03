@@ -73,7 +73,7 @@ const bearer = (method: AuthContext["method"], provider?: IdentityProvider) =>
   strategy(
     method,
     (header) => !!provider && isBearerFrom(provider.issuer)(header),
-    (header) => verifyBearerToken(header, [provider!]),
+    (header) => verifyBearerToken(header, provider!),
   );
 
 export const keycloakBearerAuth = (provider: IdentityProvider) => bearer("keycloak", provider);
@@ -85,7 +85,7 @@ export const basicAuth = (deps: BasicDeps) =>
   strategy(
     "basic",
     (header) => header.toLowerCase().startsWith("basic "),
-    (header) => verifyBasicAuth(header, deps.oidcConfig, deps.tokenCache, [deps.keycloak]),
+    (header) => verifyBasicAuth(header, deps.oidcConfig, deps.tokenCache, deps.keycloak),
   );
 
 /** Rejects the request unless one of the preceding strategies authenticated it. */
