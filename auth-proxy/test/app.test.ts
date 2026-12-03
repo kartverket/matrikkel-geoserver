@@ -11,6 +11,7 @@ let publicKey: KeyLike;
 async function signToken(claims: Record<string, unknown>): Promise<string> {
   return new SignJWT(claims)
     .setProtectedHeader({ alg: "RS256" })
+    .setIssuer("http://mock-keycloak")
     .setIssuedAt()
     .setExpirationTime("1h")
     .sign(privateKey);
@@ -40,10 +41,21 @@ beforeAll(async () => {
   publicKey = kp.publicKey;
 });
 
-function makeApp(keycloakToken: string | null = null) {
+function makeApp(keycloakToken: string | null = null, withMaskinporten = false) {
   return createApp({
-    jwks: publicKey,
-    acceptedAudiences: ["matrikkel-geoserver"],
+    keycloak: {
+      issuer: "http://mock-keycloak",
+      jwks: async () => publicKey,
+      audiences: ["matrikkel-geoserver"],
+    },
+    maskinporten: withMaskinporten
+      ? {
+          issuer: "http://mock-maskinporten",
+          jwks: async () => publicKey,
+          audiences: ["matrikkel-geoserver"],
+          scope: "kartverket:matrikkel",
+        }
+      : undefined,
     geoserverUrl: "http://mock-geoserver",
     healthEndpoint: "/mock-health",
     oidcConfig: makeMockOidcConfig(keycloakToken),
@@ -77,6 +89,7 @@ describe("Bearer token auth", () => {
   it("returns 401 for expired token", async () => {
     const expired = await new SignJWT({ sub: "u1", aud: "matrikkel-geoserver" })
       .setProtectedHeader({ alg: "RS256" })
+      .setIssuer("http://mock-keycloak")
       .setIssuedAt(Math.floor(Date.now() / 1000) - 7200)
       .setExpirationTime(Math.floor(Date.now() / 1000) - 3600)
       .sign(privateKey);
@@ -115,6 +128,55 @@ describe("Basic auth", () => {
   it("returns 401 when Keycloak rejects credentials", async () => {
     const res = await makeApp(null).request("/geoserver/wms", {
       headers: { Authorization: `Basic ${btoa("wrong:password")}` },
+    });
+    expect(res.status).toBe(401);
+  });
+});
+
+describe("Maskinporten bearer auth", () => {
+  const sign = (claims: Record<string, unknown>) =>
+    new SignJWT(claims)
+      .setProtectedHeader({ alg: "RS256" })
+      .setIssuer("http://mock-maskinporten")
+      .setIssuedAt()
+      .setExpirationTime("1h")
+      .sign(privateKey);
+
+  const bearer = (token: string) => ({ Authorization: ["Bearer", token].join(" ") });
+
+  it("forwards a valid Maskinporten token without sub", async () => {
+    const fetchSpy = spyOn(global, "fetch").mockResolvedValueOnce(
+      new Response("ok", { status: 200 }),
+    );
+    const token = await sign({
+      aud: "matrikkel-geoserver",
+      scope: "kartverket:matrikkel",
+      consumer: { authority: "iso6523-actorid-upis", ID: "0192:991825827" },
+    });
+    const res = await makeApp(null, true).request("/geoserver/wms", { headers: bearer(token) });
+    expect(res.status).toBe(200);
+    fetchSpy.mockRestore();
+  });
+
+  it("returns 401 when the required scope is missing", async () => {
+    const token = await sign({ aud: "matrikkel-geoserver", scope: "other:scope", client_id: "c1" });
+    const res = await makeApp(null, true).request("/geoserver/wms", { headers: bearer(token) });
+    expect(res.status).toBe(401);
+  });
+
+  it("returns 401 when Maskinporten is not configured", async () => {
+    const token = await sign({
+      aud: "matrikkel-geoserver",
+      scope: "kartverket:matrikkel",
+      client_id: "c1",
+    });
+    const res = await makeApp(null, false).request("/geoserver/wms", { headers: bearer(token) });
+    expect(res.status).toBe(401);
+  });
+
+  it("returns 401 for a malformed bearer token", async () => {
+    const res = await makeApp(null, true).request("/geoserver/wms", {
+      headers: bearer("not-a-jwt"),
     });
     expect(res.status).toBe(401);
   });

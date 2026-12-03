@@ -3,6 +3,7 @@ import type { KeyLike } from "jose";
 import { generateKeyPair, SignJWT } from "jose";
 import * as oidc from "openid-client";
 import { verifyBasicAuth, verifyBearerToken } from "../src/auth.ts";
+import type { IdentityProvider } from "../src/jwt.ts";
 import { TokenCache } from "../src/tokenCache.ts";
 import {
   InvalidCredentialsError,
@@ -11,17 +12,18 @@ import {
   UpstreamAuthError,
 } from "../src/types.ts";
 
-const audiences = ["matrikkel-geoserver"];
-
 let privateKey: KeyLike;
-let publicKey: KeyLike;
+let provider: IdentityProvider;
+
+const ISSUER = "http://mock-keycloak";
 
 async function signToken(
   claims: Record<string, unknown>,
-  overrides?: { key?: KeyLike },
+  overrides?: { key?: KeyLike; issuer?: string },
 ): Promise<string> {
   return new SignJWT(claims)
     .setProtectedHeader({ alg: "RS256" })
+    .setIssuer(overrides?.issuer ?? ISSUER)
     .setIssuedAt()
     .setExpirationTime("1h")
     .sign(overrides?.key ?? privateKey);
@@ -44,20 +46,34 @@ function makeMockOidcConfig(
   return config;
 }
 
+let _extraPrivateKey: KeyLike;
+
 beforeAll(async () => {
   const kp = await generateKeyPair("RS256");
+  const extra = await generateKeyPair("RS256");
   privateKey = kp.privateKey;
-  publicKey = kp.publicKey;
+  _extraPrivateKey = extra.privateKey;
+  provider = { issuer: ISSUER, jwks: async () => kp.publicKey, audiences: ["matrikkel-geoserver"] };
 });
 
 describe("verifyBearerToken", () => {
+  it("rejects a token from an untrusted issuer", async () => {
+    const token = await signToken(
+      { sub: "x", aud: "matrikkel-geoserver" },
+      { issuer: "http://evil" },
+    );
+    expect(verifyBearerToken(`Bearer ${token}`, provider)).rejects.toBeInstanceOf(
+      TokenVerificationError,
+    );
+  });
+
   it("verifies a valid JWT and returns claims", async () => {
     const token = await signToken({
       sub: "user1",
       preferred_username: "alice",
       aud: "matrikkel-geoserver",
     });
-    const claims = await verifyBearerToken(`Bearer ${token}`, publicKey, audiences);
+    const claims = await verifyBearerToken(`Bearer ${token}`, provider);
     expect(claims.preferred_username).toBe("alice");
     expect(claims.sub).toBe("user1");
   });
@@ -65,10 +81,11 @@ describe("verifyBearerToken", () => {
   it("throws TokenVerificationError for an expired token", async () => {
     const token = await new SignJWT({ sub: "user1", aud: "matrikkel-geoserver" })
       .setProtectedHeader({ alg: "RS256" })
+      .setIssuer(ISSUER)
       .setIssuedAt(Math.floor(Date.now() / 1000) - 7200)
       .setExpirationTime(Math.floor(Date.now() / 1000) - 3600)
       .sign(privateKey);
-    expect(verifyBearerToken(`Bearer ${token}`, publicKey, audiences)).rejects.toBeInstanceOf(
+    expect(verifyBearerToken(`Bearer ${token}`, provider)).rejects.toBeInstanceOf(
       TokenVerificationError,
     );
   });
@@ -76,7 +93,7 @@ describe("verifyBearerToken", () => {
   it("throws TokenVerificationError for a token signed with a different key", async () => {
     const { privateKey: otherKey } = await generateKeyPair("RS256");
     const token = await signToken({ sub: "user1", aud: "matrikkel-geoserver" }, { key: otherKey });
-    expect(verifyBearerToken(`Bearer ${token}`, publicKey, audiences)).rejects.toBeInstanceOf(
+    expect(verifyBearerToken(`Bearer ${token}`, provider)).rejects.toBeInstanceOf(
       TokenVerificationError,
     );
   });
@@ -87,13 +104,13 @@ describe("verifyBearerToken", () => {
       aud: "matrikkel-geoserver",
       realm_access: { roles: ["admin"] },
     });
-    const claims = await verifyBearerToken(`Bearer ${token}`, publicKey, audiences);
+    const claims = await verifyBearerToken(`Bearer ${token}`, provider);
     expect(claims.realm_access?.roles).toEqual(["admin"]);
   });
 
   it("throws TokenAudienceError when the audience is not accepted", async () => {
     const token = await signToken({ sub: "u1", aud: "other-service" });
-    expect(verifyBearerToken(`Bearer ${token}`, publicKey, audiences)).rejects.toBeInstanceOf(
+    expect(verifyBearerToken(`Bearer ${token}`, provider)).rejects.toBeInstanceOf(
       TokenAudienceError,
     );
   });
@@ -113,8 +130,7 @@ describe("verifyBasicAuth", () => {
       `Basic ${btoa("bob:secret")}`,
       oidcConfig,
       new TokenCache(),
-      publicKey,
-      audiences,
+      provider,
     );
     expect(claims.preferred_username).toBe("bob");
   });
@@ -132,8 +148,8 @@ describe("verifyBasicAuth", () => {
     });
     const tokenCache = new TokenCache();
     const auth = `Basic ${btoa("carol:secret")}`;
-    await verifyBasicAuth(auth, oidcConfig, tokenCache, publicKey, audiences);
-    await verifyBasicAuth(auth, oidcConfig, tokenCache, publicKey, audiences);
+    await verifyBasicAuth(auth, oidcConfig, tokenCache, provider);
+    await verifyBasicAuth(auth, oidcConfig, tokenCache, provider);
     expect(fetchCallCount).toBe(1);
   });
 
@@ -142,13 +158,7 @@ describe("verifyBasicAuth", () => {
       Response.json({ error: "invalid_grant" }, { status: 401 }),
     );
     expect(
-      verifyBasicAuth(
-        `Basic ${btoa("wrong:password")}`,
-        oidcConfig,
-        new TokenCache(),
-        publicKey,
-        audiences,
-      ),
+      verifyBasicAuth(`Basic ${btoa("wrong:password")}`, oidcConfig, new TokenCache(), provider),
     ).rejects.toBeInstanceOf(InvalidCredentialsError);
   });
 
@@ -157,26 +167,14 @@ describe("verifyBasicAuth", () => {
       throw new Error("ECONNREFUSED");
     });
     expect(
-      verifyBasicAuth(
-        `Basic ${btoa("user:pass")}`,
-        oidcConfig,
-        new TokenCache(),
-        publicKey,
-        audiences,
-      ),
+      verifyBasicAuth(`Basic ${btoa("user:pass")}`, oidcConfig, new TokenCache(), provider),
     ).rejects.toBeInstanceOf(UpstreamAuthError);
   });
 
   it("throws InvalidCredentialsError for malformed credentials (empty username)", async () => {
     const oidcConfig = makeMockOidcConfig(() => Response.json({ access_token: "never" }));
     expect(
-      verifyBasicAuth(
-        `Basic ${btoa(":nouser")}`,
-        oidcConfig,
-        new TokenCache(),
-        publicKey,
-        audiences,
-      ),
+      verifyBasicAuth(`Basic ${btoa(":nouser")}`, oidcConfig, new TokenCache(), provider),
     ).rejects.toBeInstanceOf(InvalidCredentialsError);
   });
 });
