@@ -10,7 +10,7 @@
     "lint:fix": "biome check --write --unsafe src/ test/"
   },
   "dependencies": {
-    "hono": "^4.13.20",
+    "hono": "^4.13.23",
     "jose": "^6.2.18",
     "lru-cache": "^11.5.4",
     "openid-client": "^6.9.1",
