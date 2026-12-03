@@ -5,5 +5,8 @@ publicHost: kommunetest.matrikkel.no
 keycloakHost: auth.matrikkel.no
 keycloakRealm: matrikkelen-test
 
+maskinportenHost: test.maskinporten.no
+maskinportenAudience: https://test.matrikkel.no
+
 databaseName: matrikkel-readonly
 gsmDbPrefix: matrikkel-kommunetest

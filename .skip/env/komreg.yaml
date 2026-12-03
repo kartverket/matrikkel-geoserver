@@ -10,5 +10,8 @@ cpuRequest: 500m
 keycloakHost: auth.matrikkel.no
 keycloakRealm: matrikkelen-prod
 
+maskinportenHost: maskinporten.no
+maskinportenAudience: https://matrikkel.no
+
 databaseName: matrikkel-komreg
 gsmDbPrefix: matrikkel-prod

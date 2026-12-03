@@ -5,5 +5,8 @@ publicHost: prodtest.matrikkel.no
 keycloakHost: kc-prodtest.matrikkel.no
 keycloakRealm: matrikkelen-test
 
+maskinportenHost: test.maskinporten.no
+maskinportenAudience: https://test.matrikkel.no
+
 databaseName: matrikkel-prodtest
 gsmDbPrefix: matrikkel-prodtest

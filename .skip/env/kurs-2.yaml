@@ -5,5 +5,8 @@ publicHost: kurs2.matrikkel.no
 keycloakHost: auth.matrikkel.no
 keycloakRealm: matrikkelen-kurs
 
+maskinportenHost: test.maskinporten.no
+maskinportenAudience: https://kurs.matrikkel.no
+
 databaseName: matrikkel-readonly
 gsmDbPrefix: matrikkel-kurs2
