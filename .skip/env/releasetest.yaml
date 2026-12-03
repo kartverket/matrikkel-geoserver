@@ -12,5 +12,9 @@ maxHeap: 1g
 
 keycloakHost: kc-test.matrikkel.no
 keycloakRealm: matrikkelen-test
+
+maskinportenHost: test.maskinporten.no
+maskinportenAudience: https://test.matrikkel.no
+
 databaseName: matrikkel-releasetest
 gsmDbPrefix: matrikkel-releasetest
