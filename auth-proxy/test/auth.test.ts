@@ -16,7 +16,6 @@ let privateKey: KeyLike;
 let provider: IdentityProvider;
 
 const ISSUER = "http://mock-keycloak";
-const _EXTRA_ISSUER = "http://mock-extra-issuer";
 
 async function signToken(
   claims: Record<string, unknown>,
