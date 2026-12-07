@@ -15,7 +15,7 @@ import type { AppEnv } from "./types.ts";
 
 export interface AppDeps {
   keycloak: IdentityProvider;
-  maskinporten?: IdentityProvider;
+  maskinporten: IdentityProvider;
   geoserverUrl: string;
   healthEndpoint: string;
   oidcConfig: oidc.Configuration;

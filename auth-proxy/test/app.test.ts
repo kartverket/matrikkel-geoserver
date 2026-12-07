@@ -41,21 +41,19 @@ beforeAll(async () => {
   publicKey = kp.publicKey;
 });
 
-function makeApp(keycloakToken: string | null = null, withMaskinporten = false) {
+function makeApp(keycloakToken: string | null = null) {
   return createApp({
     keycloak: {
       issuer: "http://mock-keycloak",
       jwks: async () => publicKey,
       audiences: ["matrikkel-geoserver"],
     },
-    maskinporten: withMaskinporten
-      ? {
-          issuer: "http://mock-maskinporten",
-          jwks: async () => publicKey,
-          audiences: ["matrikkel-geoserver"],
-          scope: "kartverket:matrikkel",
-        }
-      : undefined,
+    maskinporten: {
+      issuer: "http://mock-maskinporten",
+      jwks: async () => publicKey,
+      audiences: ["matrikkel-geoserver"],
+      scope: "kartverket:matrikkel",
+    },
     geoserverUrl: "http://mock-geoserver",
     healthEndpoint: "/mock-health",
     oidcConfig: makeMockOidcConfig(keycloakToken),
@@ -153,29 +151,19 @@ describe("Maskinporten bearer auth", () => {
       scope: "kartverket:matrikkel",
       consumer: { authority: "iso6523-actorid-upis", ID: "0192:991825827" },
     });
-    const res = await makeApp(null, true).request("/geoserver/wms", { headers: bearer(token) });
+    const res = await makeApp(null).request("/geoserver/wms", { headers: bearer(token) });
     expect(res.status).toBe(200);
     fetchSpy.mockRestore();
   });
 
   it("returns 401 when the required scope is missing", async () => {
     const token = await sign({ aud: "matrikkel-geoserver", scope: "other:scope", client_id: "c1" });
-    const res = await makeApp(null, true).request("/geoserver/wms", { headers: bearer(token) });
-    expect(res.status).toBe(401);
-  });
-
-  it("returns 401 when Maskinporten is not configured", async () => {
-    const token = await sign({
-      aud: "matrikkel-geoserver",
-      scope: "kartverket:matrikkel",
-      client_id: "c1",
-    });
-    const res = await makeApp(null, false).request("/geoserver/wms", { headers: bearer(token) });
+    const res = await makeApp(null).request("/geoserver/wms", { headers: bearer(token) });
     expect(res.status).toBe(401);
   });
 
   it("returns 401 for a malformed bearer token", async () => {
-    const res = await makeApp(null, true).request("/geoserver/wms", {
+    const res = await makeApp(null).request("/geoserver/wms", {
       headers: bearer("not-a-jwt"),
     });
     expect(res.status).toBe(401);

@@ -9,13 +9,11 @@ const keycloakProvider = await discoverPasswordGrantIssuer(
   config.acceptedAudiences,
   config.keycloakClientId,
 );
-const maskinportenProvider = config.maskinportenIssuerUrl
-  ? await discoverValidationOnlyIssuer(
-      config.maskinportenIssuerUrl,
-      config.maskinportenAcceptedAudiences,
-      config.maskinportenScope,
-    )
-  : undefined;
+const maskinportenProvider = await discoverValidationOnlyIssuer(
+  config.maskinportenIssuerUrl,
+  config.maskinportenAcceptedAudiences,
+  config.maskinportenScope,
+);
 
 const app = createApp({
   keycloak: keycloakProvider.provider,
