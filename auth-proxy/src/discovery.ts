@@ -22,12 +22,33 @@ export async function discover(issuerUrlString: string, clientId: string) {
 }
 
 export async function discoverValidationOnlyIssuer(
-  issuerUrl: string,
+  issuerUrlString: string,
   audiences: string[],
   scope?: string,
 ): Promise<IdentityProvider> {
-  const { issuer, jwks } = await discover(issuerUrl, "unused-validation-only");
-  return { issuer, jwks, audiences, scope };
+  const issuerUrl = new URL(issuerUrlString);
+  const metadataUrl = new URL(`/.well-known/oauth-authorization-server`, issuerUrl.origin);
+
+  const response = await fetch(metadataUrl);
+  if (!response.ok) {
+    throw new Error(`OAuth metadata request failed: ${response.status} ${metadataUrl}`);
+  }
+
+  const metadata: unknown = await response.json();
+  if (!metadata || typeof metadata !== "object") {
+    throw new Error("OAuth metadata response is not an object");
+  }
+
+  const { issuer, jwks_uri: jwksUri } = metadata as Record<string, string>;
+  if (!jwksUri)
+    throw new Error(`OAuth metadata response for ${issuerUrlString} returned no jwks_uri`);
+
+  return {
+    issuer,
+    jwks: createRemoteJWKSet(new URL(jwksUri)),
+    audiences,
+    scope,
+  };
 }
 
 export async function discoverPasswordGrantIssuer(
