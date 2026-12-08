@@ -5,5 +5,8 @@ publicHost: betatest.matrikkel.no
 keycloakHost: kc-betatest.matrikkel.no
 keycloakRealm: matrikkelen-test
 
+maskinportenHost: test.maskinporten.no
+maskinportenAudience: https://test.matrikkel.no
+
 databaseName: matrikkel-betatest
 gsmDbPrefix: matrikkel-betatest

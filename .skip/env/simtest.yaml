@@ -5,5 +5,8 @@ publicHost: simtest.matrikkel.no
 keycloakHost: auth.matrikkel.no
 keycloakRealm: matrikkelen-prod
 
+maskinportenHost: test.maskinporten.no
+maskinportenAudience: https://test.matrikkel.no
+
 databaseName: matrikkel-readonly
 gsmDbPrefix: matrikkel-simtest

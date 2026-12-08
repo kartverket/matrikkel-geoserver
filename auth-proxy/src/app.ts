@@ -1,15 +1,21 @@
 import { Hono } from "hono";
 import { proxy } from "hono/proxy";
 import type * as oidc from "openid-client";
-import { authErrorHandler, basicAuth, bearerAuth, requireAuth } from "./authMiddleware.ts";
-import type { JwksParam } from "./jwt.ts";
+import {
+  authErrorHandler,
+  basicAuth,
+  keycloakBearerAuth,
+  maskinportenBearerAuth,
+  requireAuth,
+} from "./authMiddleware.ts";
+import type { IdentityProvider } from "./jwt.ts";
 import { logger } from "./logger.ts";
 import type { TokenCache } from "./tokenCache.ts";
 import type { AppEnv } from "./types.ts";
 
 export interface AppDeps {
-  jwks: JwksParam;
-  acceptedAudiences: string[];
+  keycloak: IdentityProvider;
+  maskinporten: IdentityProvider;
   geoserverUrl: string;
   healthEndpoint: string;
   oidcConfig: oidc.Configuration;
@@ -51,7 +57,13 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
 
   app.onError(authErrorHandler);
 
-  app.use("*", bearerAuth(deps), basicAuth(deps), requireAuth);
+  app.use(
+    "*",
+    keycloakBearerAuth(deps.keycloak),
+    maskinportenBearerAuth(deps.maskinporten),
+    basicAuth(deps),
+    requireAuth,
+  );
 
   app.all("*", async (c) => {
     const start = Date.now();

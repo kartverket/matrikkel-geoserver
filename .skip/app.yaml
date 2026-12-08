@@ -37,6 +37,7 @@ spec:
     outbound:
       external:
         - host: "{{ keycloakHost }}"
+        - host: "{{ maskinportenHost }}"
 
   databases:
     - name: "{{ databaseName }}"
@@ -81,6 +82,12 @@ spec:
           value: "matrikkel-token-exchange"
         - name: ACCEPTED_AUDIENCES
           value: "matrikkel-geoserver"
+        - name: MASKINPORTEN_ISSUER_URL
+          value: "https://{{ maskinportenHost }}"
+        - name: MASKINPORTEN_ACCEPTED_AUDIENCES
+          value: "{{ maskinportenAudience }}"
+        - name: MASKINPORTEN_SCOPE
+          value: "kartverk:matrikkel:brukernavn"
         - name: GEOSERVER_URL
           value: "http://localhost:8080"
         - name: HEALTH_ENDPOINT

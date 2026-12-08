@@ -1,5 +1,5 @@
 import * as oidc from "openid-client";
-import type { JwksParam } from "./jwt.ts";
+import type { IdentityProvider } from "./jwt.ts";
 import { verifyJwt } from "./jwt.ts";
 import { logger } from "./logger.ts";
 import type { TokenCache, TokenResult } from "./tokenCache.ts";
@@ -8,19 +8,17 @@ import { InvalidCredentialsError, UpstreamAuthError } from "./types.ts";
 
 export async function verifyBearerToken(
   authorizationHeader: string,
-  jwks: JwksParam,
-  audiences: string[],
+  identityProvider: IdentityProvider,
 ): Promise<TokenClaims> {
   const token = authorizationHeader.slice(7).trim();
-  return verifyJwt(token, jwks, audiences);
+  return verifyJwt(token, identityProvider);
 }
 
 export async function verifyBasicAuth(
   authorizationHeader: string,
   oidcConfig: oidc.Configuration,
   tokenCache: TokenCache,
-  jwks: JwksParam,
-  acceptedAudiences: string[],
+  identityProvider: IdentityProvider,
 ): Promise<TokenClaims> {
   const base64Credentials = authorizationHeader.slice(6);
   const decoded = Buffer.from(base64Credentials, "base64").toString("utf-8");
@@ -35,7 +33,7 @@ export async function verifyBasicAuth(
     exchangeToken(oidcConfig, username, password),
   );
 
-  return verifyJwt(accessToken, jwks, acceptedAudiences);
+  return verifyJwt(accessToken, identityProvider);
 }
 
 async function exchangeToken(
