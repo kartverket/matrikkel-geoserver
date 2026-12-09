@@ -11,10 +11,16 @@ updates:
     directory: "/auth-proxy"
     schedule:
       interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Europe/Oslo"
   - package-ecosystem: "github-actions"
     directory: ".github/workflows"
     schedule:
       interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Europe/Oslo"
     cooldown:
       exclude: # ikke cooldown for interne pakker
         - "kartverket/*"
@@ -22,6 +28,8 @@ updates:
     directory: "/"
     schedule:
       interval: "daily"
+      time: "06:00"
+      timezone: "Europe/Oslo"
     cooldown:
       exclude: # ikke cooldown for interne pakker
         - "no.kartverket.*:*"
@@ -34,6 +42,8 @@ updates:
       - dhi
     schedule:
       interval: "daily"
+      time: "06:00"
+      timezone: "Europe/Oslo"
     ignore:
       - dependency-name: "eclipse-temurin"
         update-types: ["version-update:semver-major"]
