@@ -106,6 +106,37 @@ describe("Bearer token auth", () => {
   });
 });
 
+describe("X-Request-ID", () => {
+  async function forwardedRequestId(header: string | undefined): Promise<string | null> {
+    const fetchSpy = spyOn(global, "fetch").mockResolvedValueOnce(
+      new Response("ok", { status: 200 }),
+    );
+    const token = await signToken({
+      sub: "u1",
+      preferred_username: "alice",
+      aud: "matrikkel-geoserver",
+    });
+    const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
+    if (header !== undefined) headers["X-Request-ID"] = header;
+    await makeApp().request("/geoserver/wms", { headers });
+    const [input, init] = fetchSpy.mock.calls[0] as [RequestInfo | URL, RequestInit | undefined];
+    fetchSpy.mockRestore();
+    return new Headers(init?.headers ?? (input as Request).headers).get("X-Request-ID");
+  }
+
+  it("forwards a valid request id", async () => {
+    expect(await forwardedRequestId("abc-123")).toBe("abc-123");
+  });
+
+  it("generates a request id when missing or invalid", async () => {
+    for (const header of [undefined, "bad value", `${"a".repeat(129)}`]) {
+      const id = await forwardedRequestId(header);
+      expect(id).not.toBe(header ?? null);
+      expect(id).toMatch(/^[0-9a-f-]{36}$/);
+    }
+  });
+});
+
 describe("Basic auth", () => {
   it("forwards request to GeoServer with valid credentials", async () => {
     const fetchSpy = spyOn(global, "fetch").mockResolvedValueOnce(
