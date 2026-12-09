@@ -4,8 +4,8 @@ This project uses [Gradle](https://gradle.org/) to download the GeoServer extens
 Run Gradle directly from the terminal:
 
 * Run `./gradlew copyGeoserverLibs copyLoggingLibs` to download the libraries used by the GeoServer image.
-  `copyLoggingLibs` also builds `RequestIdFilter` (`app/src/main/kotlin`), which puts the `X-Request-ID` header from auth-proxy
-  into the log `mdc.requestId` field, so errors and stacktraces in GeoServer can be correlated with the proxy log (which has the username).
+  `copyLoggingLibs` also builds `RequestIdFilter` (`app/src/main/kotlin`), which puts the `x-request-id` header from auth-proxy
+  into the log `mdc.request_id` field (same as matrikkel), so errors and stacktraces in GeoServer can be correlated with the proxy log (which has the username).
 * Run `./gradlew build` to run the Gradle lifecycle build.
 * Run `./gradlew clean` to clean all build outputs.
 
