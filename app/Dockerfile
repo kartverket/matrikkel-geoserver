@@ -13,7 +13,7 @@ RUN --mount=type=secret,id=github_user,env=GITHUB_USER \
 
 RUN ./gradlew copyLoggingLibs
 
-FROM docker.osgeo.org/geoserver:3.0.2@sha256:5a372d4988116e8f62c71ae5ff6eb8d433967697670fb1dec15379bf476721fe
+FROM docker.osgeo.org/geoserver:3.0.3@sha256:eeae96c4d1d38602bdfe1b97b4a1511564d9666b35a8e254a01da468ea0cd988
 
 # Logger Tomcat-advarsler og -feil som JSON til stdout.
 COPY app/src/main/resources/tomcat/logging.properties /usr/local/tomcat/conf/logging.properties
