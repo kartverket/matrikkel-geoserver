@@ -32,10 +32,14 @@ function upstreamErrorResponse(error: unknown): Response {
 export function createApp(deps: AppDeps): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
 
+  const healthUrl = `${deps.geoserverUrl.replace(/\/$/, "")}${deps.healthEndpoint}`;
+
   app.get("/health", async () => {
-    if (deps.isShuttingDown()) return new Response("shutting down", { status: 503 });
+    if (deps.isShuttingDown()) {
+      return new Response("shutting down", { status: 503 });
+    }
     try {
-      return await proxy(`${deps.geoserverUrl.replace(/\/$/, "")}${deps.healthEndpoint}`);
+      return await proxy(healthUrl);
     } catch (error: unknown) {
       logger.warn({ err: error }, "health check failed");
       return upstreamErrorResponse(error);
