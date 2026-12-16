@@ -34,4 +34,5 @@ ENV CATALINA_HOME="/tmp/tomcat"
 ENV GEOSERVER_DATA_DIR="/tmp/geoserver_data"
 ENV GEOSERVER_CONSOLE_DISABLED="true"
 COPY --from=build /workspace/app/entrypoint.sh /entrypoint.sh
+COPY --from=build /workspace/app/graceful-run.sh /graceful-run.sh
 ENTRYPOINT ["/entrypoint.sh"]

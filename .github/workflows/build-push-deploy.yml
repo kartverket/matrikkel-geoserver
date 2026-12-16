@@ -51,6 +51,9 @@ jobs:
           java-version: '25'
           cache: gradle
 
+      - name: Test graceful shutdown script
+        run: sh app/test/graceful-run.test.sh
+
       - name: Verify GeoServer dependencies
         env:
           PACKAGES_TOKEN: ${{ secrets.SHARED_PACKAGES_READ_PAT }}

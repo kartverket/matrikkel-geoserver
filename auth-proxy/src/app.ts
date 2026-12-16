@@ -20,19 +20,31 @@ export interface AppDeps {
   healthEndpoint: string;
   oidcConfig: oidc.Configuration;
   tokenCache: TokenCache;
+  isShuttingDown: () => boolean;
 }
 
-function internalServerErrorResponse(): Response {
-  return new Response(JSON.stringify({ error: "server_error", detail: "Internal server error" }), {
-    status: 500,
-    headers: { "Content-Type": "application/json" },
-  });
+function upstreamErrorResponse(error: unknown): Response {
+  const code = (error as { code?: string } | null)?.code;
+  const status = code === "ECONNREFUSED" ? 503 : 502;
+  return Response.json({ error: "upstream_error", detail: "GeoServer is unavailable" }, { status });
 }
 
 export function createApp(deps: AppDeps): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
 
-  app.get("/health", () => proxy(`${deps.geoserverUrl.replace(/\/$/, "")}${deps.healthEndpoint}`));
+  const healthUrl = `${deps.geoserverUrl.replace(/\/$/, "")}${deps.healthEndpoint}`;
+
+  app.get("/health", async () => {
+    if (deps.isShuttingDown()) {
+      return new Response("shutting down", { status: 503 });
+    }
+    try {
+      return await proxy(healthUrl);
+    } catch (error: unknown) {
+      logger.warn({ err: error }, "health check failed");
+      return upstreamErrorResponse(error);
+    }
+  });
 
   app.use("*", async (c, next) => {
     const requestId = c.req.header("X-Request-ID") ?? crypto.randomUUID();
@@ -88,11 +100,18 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
       );
       return response;
     } catch (error: unknown) {
+      const errorResponse = upstreamErrorResponse(error);
       log.error(
-        { status: 500, authMethod, user, durationMs: Date.now() - start, err: error },
+        {
+          status: errorResponse.status,
+          authMethod,
+          user,
+          durationMs: Date.now() - start,
+          err: error,
+        },
         "proxy error",
       );
-      return internalServerErrorResponse();
+      return errorResponse;
     }
   });
 
