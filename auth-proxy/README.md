@@ -76,7 +76,9 @@ Alle variabler er påkrevd — proxyen starter ikke uten dem.
 | `ACCEPTED_AUDIENCES` | Komma-separert liste over gyldige `aud`-verdier i JWT, f.eks. `matrikkel-geoserver` |
 | `GEOSERVER_URL` | Base-URL til GeoServer, f.eks. `http://localhost:8080` |
 | `PORT` | Port proxyen lytter på |
+| `SHUTDOWN_DRAIN_SECONDS` | Valgfri, default `15`. Ved SIGTERM svarer `/health` 503 og proxyen tar imot kall i så mange sekunder før den stopper |
 
+Når GeoServer ikke svarer, returnerer proxyen 503 (`ECONNREFUSED`) eller 502 (andre tilkoblingsfeil, f.eks. `ECONNRESET`).
 Ved oppstart gjør proxyen OIDC discovery mot `KEYCLOAK_ISSUER_URL/.well-known/openid-configuration` for å hente `token_endpoint` og `jwks_uri` automatisk.
 
 ## Kjør lokalt

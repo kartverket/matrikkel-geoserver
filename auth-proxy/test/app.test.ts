@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, spyOn } from "bun:test";
+import { afterEach, beforeAll, describe, expect, it, mock, spyOn } from "bun:test";
 import type { KeyLike } from "jose";
 import { generateKeyPair, SignJWT } from "jose";
 import * as oidc from "openid-client";
@@ -41,7 +41,7 @@ beforeAll(async () => {
   publicKey = kp.publicKey;
 });
 
-function makeApp(keycloakToken: string | null = null) {
+function makeApp(keycloakToken: string | null = null, isShuttingDown = () => false) {
   return createApp({
     keycloak: {
       issuer: "http://mock-keycloak",
@@ -58,6 +58,7 @@ function makeApp(keycloakToken: string | null = null) {
     healthEndpoint: "/mock-health",
     oidcConfig: makeMockOidcConfig(keycloakToken),
     tokenCache: new TokenCache(),
+    isShuttingDown,
   });
 }
 
@@ -167,5 +168,40 @@ describe("Maskinporten bearer auth", () => {
       headers: bearer("not-a-jwt"),
     });
     expect(res.status).toBe(401);
+  });
+});
+
+describe("upstream failures and shutdown", () => {
+  afterEach(() => mock.restore());
+
+  const connError = (code: string) => Object.assign(new TypeError(code), { code });
+
+  it("returns 503 from /health when GeoServer refuses connections", async () => {
+    spyOn(global, "fetch").mockRejectedValueOnce(connError("ECONNREFUSED"));
+    const res = await makeApp().request("/health");
+    expect(res.status).toBe(503);
+  });
+
+  it("returns 503 from /health during shutdown without calling GeoServer", async () => {
+    const fetchSpy = spyOn(global, "fetch");
+    const res = await makeApp(null, () => true).request("/health");
+    expect(res.status).toBe(503);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["ECONNREFUSED", 503],
+    ["ECONNRESET", 502],
+  ])("maps %s from GeoServer to %d", async (code, status) => {
+    spyOn(global, "fetch").mockRejectedValueOnce(connError(code));
+    const token = await signToken({
+      sub: "u1",
+      preferred_username: "a",
+      aud: "matrikkel-geoserver",
+    });
+    const res = await makeApp().request("/geoserver/wms", {
+      headers: { Authorization: ["Bearer", token].join(" ") },
+    });
+    expect(res.status).toBe(status);
   });
 });

@@ -23,12 +23,19 @@ spec:
     port: 8602
     path: /health
     initialDelay: 10      # default: 0
+    timeout: 5
     failureThreshold: 6   # default: 3
   readiness:
     port: 8602
     path: /health
     initialDelay: 10      # default: 0
+    timeout: 5
     failureThreshold: 6   # default: 3
+
+  podSettings:
+    terminationGracePeriodSeconds: 60
+    annotations:
+      proxy.istio.io/config: '{"terminationDrainDuration": "30s"}'
 
   accessPolicy:
     inbound:

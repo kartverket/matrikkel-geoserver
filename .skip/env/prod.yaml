@@ -3,6 +3,8 @@ ingress: matrikkel-geoserver.atkv3-prod.kartverket-intern.cloud
 publicHost: matrikkel.no
 
 # Skalerer opp litt i produksjon
+# min 3: HPA flappet 2 <-> 3 og hver nedskalering ga feil hos klientene
+replicasMin: 3
 replicasMax: 6
 cpuRequest: 1000m
 

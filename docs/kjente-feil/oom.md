@@ -49,7 +49,7 @@ aldri på kommandolinjen.
 Sjekk etter deploy (der `kubectl exec` er tillatt):
 
 ```bash
-kubectl exec <pod> -c matrikkel-geoserver -- jcmd 1 VM.flags | tr ' ' '\n' | grep MaxHeapSize
+kubectl exec <pod> -c matrikkel-geoserver -- jcmd Bootstrap VM.flags | tr ' ' '\n' | grep MaxHeapSize
 ```
 
 ### Symptom

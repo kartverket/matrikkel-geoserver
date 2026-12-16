@@ -23,12 +23,21 @@ spec:
     port: 8602
     path: /health
     initialDelay: 10      # default: 0
+    timeout: 5
     failureThreshold: 6   # default: 3
   readiness:
     port: 8602
     path: /health
     initialDelay: 10      # default: 0
+    timeout: 5
     failureThreshold: 6   # default: 3
+
+  # Graceful shutdown: graceful-run.sh venter SHUTDOWN_DELAY_SECONDS (20s) før Tomcat stoppes,
+  # auth-proxy svarer 503 på /health og drenerer i SHUTDOWN_DRAIN_SECONDS (15s).
+  podSettings:
+    terminationGracePeriodSeconds: 60
+    annotations:
+      proxy.istio.io/config: '{"terminationDrainDuration": "30s"}'
 
   accessPolicy:
     inbound:

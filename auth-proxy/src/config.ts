@@ -10,6 +10,7 @@ const envSchema = z.object({
   GEOSERVER_URL: z.url(),
   HEALTH_ENDPOINT: z.string().min(1),
   PORT: z.coerce.number().int().positive(),
+  SHUTDOWN_DRAIN_SECONDS: z.coerce.number().int().nonnegative().default(15),
 });
 
 const env = envSchema.parse(process.env);
@@ -26,4 +27,5 @@ export const config = {
   geoserverUrl: env.GEOSERVER_URL,
   healthEndpoint: env.HEALTH_ENDPOINT,
   port: env.PORT,
+  shutdownDrainSeconds: env.SHUTDOWN_DRAIN_SECONDS,
 } as const;
