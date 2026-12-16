@@ -29,6 +29,12 @@ function upstreamErrorResponse(error: unknown): Response {
   return Response.json({ error: "upstream_error", detail: "GeoServer is unavailable" }, { status });
 }
 
+const VALID_REQUEST_ID = /^[A-Za-z0-9._-]{1,128}$/;
+
+export function resolveRequestId(header: string | undefined): string {
+  return header !== undefined && VALID_REQUEST_ID.test(header) ? header : crypto.randomUUID();
+}
+
 export function createApp(deps: AppDeps): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
 
@@ -47,7 +53,8 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
   });
 
   app.use("*", async (c, next) => {
-    const requestId = c.req.header("X-Request-ID") ?? crypto.randomUUID();
+    // Klientstyrt input som havner i loggene, så den valideres.
+    const requestId = resolveRequestId(c.req.header("X-Request-ID"));
     const { pathname, search } = new URL(c.req.url);
     c.set("requestId", requestId);
     c.set(
