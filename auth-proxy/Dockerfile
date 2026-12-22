@@ -1,4 +1,4 @@
-FROM dhi.io/bun:1.4.5-alpine-dev@sha256:baf7a9817aa40383c4b1ce09d30d0f66ac009a0f33ad9d38b5a4c4a60c197446 AS deps
+FROM dhi.io/bun:1.4.5-alpine-dev@sha256:4cc4739ae0a659f2500c611f7f2eccfbe9c2f0dc2e9ec8896fad9582c16a58eb AS deps
 WORKDIR /app
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile --production
