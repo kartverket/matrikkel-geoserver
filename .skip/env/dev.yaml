@@ -10,7 +10,7 @@ memoryRequest: 1G
 memoryLimit: 2G
 maxHeap: 1g
 
-keycloakHost: kc-test.matrikkel.no
+keycloakHost: kc-test-matrikkel.atkv3-dev.kartverket-intern.cloud
 keycloakRealm: matrikkelen-test
 
 maskinportenHost: test.maskinporten.no
